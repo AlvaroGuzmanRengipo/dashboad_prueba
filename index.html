@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Operativo - Servicios de Sanidad</title>
+    <!-- Cargamos Tailwind CSS para el diseño -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cargamos Chart.js para los gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* Estilos personalizados para transiciones suaves */
+        .widget-transition {
+            transition: all 0.3s ease-in-out;
+            opacity: 1;
+            transform: scale(1);
+        }
+        .widget-hidden {
+            opacity: 0;
+            transform: scale(0.95);
+            pointer-events: none;
+            position: absolute;
+            visibility: hidden;
+        }
+        
+        /* Personalización de la barra de desplazamiento */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f0fdfa; /* Teal muy claro */
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #99f6e4; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #2dd4bf; 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans h-screen flex overflow-hidden">
+
+    <!-- Panel Lateral (Sidebar) con los controles de visualización -->
+    <aside class="w-72 bg-white border-r border-slate-200 flex flex-col shadow-sm z-10 hidden md:flex">
+        <div class="p-6 border-b border-slate-100 flex items-center space-x-3">
+            <div class="w-8 h-8 rounded bg-teal-600 flex items-center justify-center text-white font-bold">
+                <!-- Icono de gota/limpieza -->
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+            </div>
+            <h1 class="text-xl font-bold text-slate-800">SaniCorp</h1>
+        </div>
+        
+        <div class="p-6 flex-1 overflow-y-auto">
+            <h2 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Panel de Control</h2>
+            <p class="text-sm text-slate-500 mb-6">Filtra las vistas del reporte operativo mensual.</p>
+            
+            <div class="space-y-4">
+                <!-- Toggle Tarjetas KPI -->
+                <label class="flex items-center cursor-pointer group">
+                    <div class="relative">
+                        <input type="checkbox" id="toggle-kpis" class="sr-only" checked>
+                        <div class="block bg-slate-200 w-10 h-6 rounded-full transition-colors group-hover:bg-slate-300 peer-checked:bg-teal-600 toggle-bg"></div>
+                        <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform transform translate-x-4 toggle-dot"></div>
+                    </div>
+                    <span class="ml-3 text-sm font-medium text-slate-700">Métricas Operativas</span>
+                </label>
+
+                <!-- Toggle Gráfico de Barras -->
+                <label class="flex items-center cursor-pointer group">
+                    <div class="relative">
+                        <input type="checkbox" id="toggle-bar" class="sr-only" checked>
+                        <div class="block bg-slate-200 w-10 h-6 rounded-full transition-colors group-hover:bg-slate-300 toggle-bg"></div>
+                        <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform transform translate-x-4 toggle-dot"></div>
+                    </div>
+                    <span class="ml-3 text-sm font-medium text-slate-700">Servicios por Sector</span>
+                </label>
+
+                <!-- Toggle Gráfico de Líneas -->
+                <label class="flex items-center cursor-pointer group">
+                    <div class="relative">
+                        <input type="checkbox" id="toggle-line" class="sr-only" checked>
+                        <div class="block bg-slate-200 w-10 h-6 rounded-full transition-colors group-hover:bg-slate-300 toggle-bg"></div>
+                        <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform transform translate-x-4 toggle-dot"></div>
+                    </div>
+                    <span class="ml-3 text-sm font-medium text-slate-700">Evolución de Intervenciones</span>
+                </label>
+
+                <!-- Toggle Gráfico de Anillo -->
+                <label class="flex items-center cursor-pointer group">
+                    <div class="relative">
+                        <input type="checkbox" id="toggle-doughnut" class="sr-only" checked>
+                        <div class="block bg-slate-200 w-10 h-6 rounded-full transition-colors group-hover:bg-slate-300 toggle-bg"></div>
+                        <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform transform translate-x-4 toggle-dot"></div>
+                    </div>
+                    <span class="ml-3 text-sm font-medium text-slate-700">Distribución de Servicios</span>
+                </label>
+            </div>
+            
+            <div class="mt-10 p-4 bg-teal-50 rounded-xl border border-teal-100">
+                <h3 class="text-sm font-semibold text-teal-800 mb-1">Reporte Semestral</h3>
+                <p class="text-xs text-teal-600">Datos consolidados de operaciones en terreno.</p>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden">
+        <!-- Cabecera Móvil (Solo visible en pantallas pequeñas) -->
+        <header class="bg-white border-b border-slate-200 p-4 flex justify-between items-center md:hidden">
+            <h1 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <span class="w-6 h-6 rounded bg-teal-600 flex items-center justify-center text-white text-xs">SC</span>
+                SaniCorp
+            </h1>
+            <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded">Desplázate hacia abajo</span>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-8">
+            <div class="max-w-7xl mx-auto space-y-6">
+                
+                <header class="mb-8">
+                    <h2 class="text-2xl font-bold text-slate-800">Operaciones de Limpieza y Desinfección</h2>
+                    <p class="text-slate-500">Monitoreo de servicios en Eventos, Minería y Sector Salud.</p>
+                </header>
+
+                <!-- Sección de KPIs -->
+                <div id="kpis-section" class="grid grid-cols-1 md:grid-cols-3 gap-6 widget-transition relative">
+                    <!-- Tarjeta 1: Servicios Completados -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center space-x-4">
+                        <div class="p-3 bg-teal-100 text-teal-600 rounded-xl">
+                            <!-- Icono de Check / Tareas -->
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-slate-500">Servicios Ejecutados</p>
+                            <h3 class="text-2xl font-bold text-slate-800">4,285</h3>
+                            <p class="text-xs font-medium text-teal-600 mt-1 flex items-center">
+                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                                +12.4% vs Semestre anterior
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Tarjeta 2: Residuos Gestionados -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center space-x-4">
+                        <div class="p-3 bg-cyan-100 text-cyan-600 rounded-xl">
+                            <!-- Icono de Reciclaje / Residuos -->
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-slate-500">Residuos Tratados (Litros)</p>
+                            <h3 class="text-2xl font-bold text-slate-800">125,400 L</h3>
+                            <p class="text-xs font-medium text-amber-500 mt-1 flex items-center">
+                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                                Alto volumen por temporada
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Tarjeta 3: Cumplimiento SLA -->
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center space-x-4">
+                        <div class="p-3 bg-blue-100 text-blue-600 rounded-xl">
+                            <!-- Icono de Escudo / Calidad -->
+                            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-slate-500">Cumplimiento de Protocolos</p>
+                            <h3 class="text-2xl font-bold text-slate-800">98.5%</h3>
+                            <p class="text-xs font-medium text-teal-600 mt-1 flex items-center">
+                                <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"></path></svg>
+                                +1.2% de mejora
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grilla de Gráficos -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Gráfico de Barras: Sectores -->
+                    <div id="bar-section" class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 widget-transition relative">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-slate-800">Intervenciones por Sector</h3>
+                            <button class="text-slate-400 hover:text-slate-600">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path></svg>
+                            </button>
+                        </div>
+                        <div class="h-72 w-full">
+                            <canvas id="barChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico de Anillo: Tipos de Servicio -->
+                    <div id="doughnut-section" class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 widget-transition relative">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-slate-800">Tipo de Servicio</h3>
+                        </div>
+                        <div class="h-64 w-full flex justify-center items-center">
+                            <canvas id="doughnutChart"></canvas>
+                        </div>
+                        <div class="mt-4 flex flex-wrap justify-center gap-3 text-xs text-slate-600">
+                            <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-teal-500 mr-2"></span>Baños Portátiles</div>
+                            <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-cyan-400 mr-2"></span>Desinfección (Farmacias/Salud)</div>
+                            <div class="flex items-center"><span class="w-3 h-3 rounded-full bg-blue-500 mr-2"></span>Minería / Industrial</div>
+                        </div>
+                    </div>
+
+                    <!-- Gráfico de Líneas: Evolución -->
+                    <div id="line-section" class="lg:col-span-3 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 widget-transition relative">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-slate-800">Tendencia de Solicitudes (Últimos 6 Meses)</h3>
+                            <div class="text-sm px-3 py-1 bg-slate-100 text-slate-600 rounded-lg">Ene - Jun</div>
+                        </div>
+                        <div class="h-80 w-full">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+                
+                <!-- Pie de página -->
+                <footer class="mt-8 pt-4 border-t border-slate-200 text-center text-sm text-slate-400">
+                    <p>Tablero de demostración - Limpieza, Desinfección y Sanidad.</p>
+                </footer>
+            </div>
+        </div>
+    </main>
+
+    <!-- Script de lógica e interactividad -->
+    <script>
+        // Configuración común de Chart.js
+        Chart.defaults.font.family = "'Inter', 'system-ui', 'sans-serif'";
+        Chart.defaults.color = '#64748b';
+        Chart.defaults.scale.grid.color = '#f1f5f9';
+
+        // 1. Inicializar Gráfico de Barras (Sectores)
+        const ctxBar = document.getElementById('barChart').getContext('2d');
+        const barChart = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+                labels: ['Minería (Campamentos)', 'Eventos Masivos', 'Farmacias y Salud', 'Corporativo'],
+                datasets: [
+                    {
+                        label: 'Limpieza y Baños',
+                        data: [1200, 1850, 200, 450],
+                        backgroundColor: '#14b8a6', // Teal 500
+                        borderRadius: 6,
+                    },
+                    {
+                        label: 'Desinfección Profunda',
+                        data: [350, 150, 950, 300],
+                        backgroundColor: '#06b6d4', // Cyan 500
+                        borderRadius: 6,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        mode: 'index',
+                        intersect: false,
+                        callbacks: {
+                            label: function(context) {
+                                return context.dataset.label + ': ' + context.raw + ' servicios';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Cantidad de Servicios'
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Inicializar Gráfico de Anillo (Tipos de Servicio)
+        const ctxDoughnut = document.getElementById('doughnutChart').getContext('2d');
+        const doughnutChart = new Chart(ctxDoughnut, {
+            type: 'doughnut',
+            data: {
+                labels: ['Mantenimiento de Baños Portátiles', 'Desinfección Protocolar', 'Limpieza Industrial'],
+                datasets: [{
+                    data: [50, 25, 25],
+                    backgroundColor: [
+                        '#14b8a6', // Teal 500
+                        '#06b6d4', // Cyan 500
+                        '#3b82f6'  // Blue 500
+                    ],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: {
+                    legend: { display: false }, // Ocultamos la leyenda nativa porque hicimos una personalizada en HTML
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ' ' + context.label + ': ' + context.raw + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // 3. Inicializar Gráfico de Líneas (Evolución Temporal)
+        const ctxLine = document.getElementById('lineChart').getContext('2d');
+        const lineChart = new Chart(ctxLine, {
+            type: 'line',
+            data: {
+                labels: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio'],
+                datasets: [
+                    {
+                        label: 'Servicios Programados (Minería/Farmacias)',
+                        data: [450, 460, 480, 490, 510, 520],
+                        borderColor: '#3b82f6', // Blue 500
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#3b82f6',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        fill: true,
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Servicios Eventuales (Eventos Masivos)',
+                        data: [600, 850, 300, 200, 150, 100], // Pico en verano/carnaval
+                        borderColor: '#14b8a6', // Teal 500
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#14b8a6',
+                        pointRadius: 4,
+                        fill: false,
+                        tension: 0.4
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                plugins: {
+                    legend: { position: 'top' },
+                    tooltip: {
+                        callbacks: {
+                            title: function(context) {
+                                return 'Mes: ' + context[0].label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: { 
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Intervenciones Mensuales'
+                        }
+                    }
+                }
+            }
+        });
+
+        // --- Lógica de Interactividad (Toggle de secciones) ---
+        
+        // Función auxiliar para manejar el estilo visual del interruptor (checkbox)
+        function updateToggleStyle(checkbox) {
+            const bg = checkbox.parentElement.querySelector('.toggle-bg');
+            const dot = checkbox.parentElement.querySelector('.toggle-dot');
+            
+            if (checkbox.checked) {
+                bg.classList.remove('bg-slate-200');
+                bg.classList.add('bg-teal-600');
+                dot.classList.add('translate-x-4');
+            } else {
+                bg.classList.remove('bg-teal-600');
+                bg.classList.add('bg-slate-200');
+                dot.classList.remove('translate-x-4');
+            }
+        }
+
+        // Mapeamos los IDs de los checkboxes con las secciones que controlan
+        const toggleMap = {
+            'toggle-kpis': 'kpis-section',
+            'toggle-bar': 'bar-section',
+            'toggle-doughnut': 'doughnut-section',
+            'toggle-line': 'line-section'
+        };
+
+        // Agregar Event Listeners a los checkboxes
+        for (const [checkboxId, sectionId] of Object.entries(toggleMap)) {
+            const checkbox = document.getElementById(checkboxId);
+            const section = document.getElementById(sectionId);
+            
+            // Iniciar estilos correctos
+            updateToggleStyle(checkbox);
+
+            checkbox.addEventListener('change', function() {
+                // Actualizar estilo del botoncito
+                updateToggleStyle(this);
+                
+                // Ocultar/Mostrar la sección
+                if (this.checked) {
+                    section.classList.remove('widget-hidden');
+                    setTimeout(() => {
+                        section.style.display = '';
+                    }, 10);
+                } else {
+                    section.classList.add('widget-hidden');
+                    setTimeout(() => {
+                        if(!this.checked) section.style.display = 'none';
+                    }, 300);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
